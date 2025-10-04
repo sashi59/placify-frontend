@@ -1,0 +1,109 @@
+import { useState, useEffect } from 'react'
+import { useAuth } from '../../contexts/AuthContext'
+import { studentAPI } from '../../utils/api'
+import { Briefcase, Clock, CheckCircle, XCircle, Eye } from 'lucide-react'
+import toast from 'react-hot-toast'
+
+const Applications = () => {
+  const { currentUser } = useAuth()
+  const [applications, setApplications] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchApplications()
+  }, [])
+
+  const fetchApplications = async () => {
+    try {
+      const response = await studentAPI.getApplications(currentUser._id)
+      setApplications(response.data)
+    } catch (error) {
+      toast.error('Failed to fetch applications')
+      console.error(error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getStatusIcon = (status) => {
+    switch (status) {
+      case 'Selected':
+        return <CheckCircle className="h-5 w-5 text-green-600" />
+      case 'Rejected':
+        return <XCircle className="h-5 w-5 text-red-600" />
+      default:
+        return <Clock className="h-5 w-5 text-yellow-600" />
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#ea580c]"></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-white rounded-lg shadow p-6">
+        <h1 className="text-2xl font-bold text-gray-900">My Applications</h1>
+        <p className="text-gray-600 mt-2">
+          Track the status of all your job applications
+        </p>
+      </div>
+
+      {/* Applications List */}
+      <div className="bg-white rounded-lg shadow overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h2 className="text-lg font-medium text-gray-900">
+            Application History
+          </h2>
+        </div>
+        <div className="divide-y divide-gray-200">
+          {applications.length > 0 ? (
+            applications.map((application) => (
+              <div key={application._id} className="px-6 py-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-medium text-gray-900">
+                      {application.title}
+                    </h3>
+                    <p className="text-gray-600">
+                      {application.companyId?.name}
+                    </p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Applied on {new Date(application.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center">
+                      {getStatusIcon(application.status)}
+                      <span className="ml-2 text-sm font-medium capitalize">
+                        {application.status?.toLowerCase() || 'Pending'}
+                      </span>
+                    </div>
+                    <button className="text-[#ea580c] hover:text-[#c2410c]">
+                      <Eye className="h-5 w-5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="px-6 py-8 text-center">
+              <Briefcase className="mx-auto h-12 w-12 text-gray-400" />
+              <h3 className="mt-2 text-sm font-medium text-gray-900">No applications</h3>
+              <p className="mt-1 text-sm text-gray-500">
+                You haven't applied to any jobs yet.
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default Applications
